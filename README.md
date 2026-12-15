@@ -27,6 +27,7 @@ Y2K or neon cyberpunk.
 - A narrow sidebar (under 160 px) shows only the sprite boxes.
 - The look is a theme (see [Themes](#themes)). The header button next to
   `BY MACHINE` shows the active theme (`RETRO`); click it to switch to the next.
+- The Spaces list uses the same theme (see [Themed spaces](#themed-spaces)).
 
 
 ## Install
@@ -182,6 +183,25 @@ Herdr loads them from the mod's `fonts/` folder.
 
 Extra tools that ship with the `critters` layout, beside the agents
 sidebar. `install.sh` installs them with the mod.
+
+### Themed spaces
+
+The layout's `spaces` block runs the same mod with
+`"props": { "part": "spaces" }`, so the Spaces list follows the critters
+theme: a `SPACES` header with a `+` button, one framed row per space in the
+machine's scene colors, and machine headers in the agents' header style.
+
+- Click a row to switch to the space. Drag a row to move it. Right-click
+  for the shipped space menu (rename, color, close).
+- After the name: the repo and branch when they are unusual, `↑`/`↓` against
+  the upstream, then `busy/total` agents. A space that needs you shows its
+  status word (`HELP!`, `DONE`) instead.
+- Worktree spaces sit under their main checkout, with a branch icon.
+- A narrow sidebar shows one small box per space.
+
+The data side (git, worktrees, machines, order) is a copy of the shipped
+`sheet-side` mod's `spaces.js` in `mods/herdr-critters/spaces.js`. Only the
+drawing is new.
 
 ### Pane collapse
 
