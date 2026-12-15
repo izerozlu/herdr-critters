@@ -29,6 +29,18 @@ const machineOf = (a) => (a.address.includes("/") ? a.address.split("/")[0] : nu
 // A random item from the OS random source, so picks differ on every start.
 const pickRandom = (arr) => arr[webcrypto.getRandomValues(new Uint32Array(1))[0] % arr.length];
 
+// Programs whose icon reads better as a plain tint than in brand colors,
+// on dark themes only: a light theme keeps the brand colors.
+const MONO_KINDS = new Set(["opencode"]);
+
+// A theme is dark when its background is; a plain hex luminance is enough here.
+const isDark = (look) => {
+  const h = (look.colors.bg ?? "#000000").replace("#", "");
+  const n = h.length === 3 ? [...h].map((c) => c + c).join("") : h;
+  const [r, g, b] = [0, 2, 4].map((i) => parseInt(n.slice(i, i + 2), 16) / 255);
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b < 0.5;
+};
+
 const clean = (s) => (s ?? "").replace(/^[^\p{L}\p{N}]+/u, "").trim();
 
 // The session's name: the terminal's core name, else the title the agent gives
@@ -160,10 +172,48 @@ export default class RetroAgents extends View {
     return out;
   }
 
+  // The kind badge: which agent this is, from the program table the host keeps.
+  // The program's own icon, else a short mark from its key; no program, no badge.
+  kindBadge(a, w) {
+    const { colors: C } = this.look;
+    const p = a.program;
+    const key = (p?.key ?? "").trim();
+    if (!p || (!p.icon && !key) || key === "program") return null;
+    const size = Math.max(11, Math.round(w * 0.18));
+    const box = div()
+      .absolute()
+      .top(3)
+      .left(3)
+      .w(size)
+      .h(size)
+      .flex()
+      .items_center()
+      .justify_center()
+      .bg(C.badgeBg)
+      .border(1)
+      .border_color(p.color ?? C.idleEdge);
+    if (p.icon) return box.child(MONO_KINDS.has(key) && isDark(this.look) ? svg(p.icon).size(size - 5).text_color(C.idleMark) : image(p.icon).size(size - 5));
+    return box.child(this.pixel(div(), 8, C.idleMark).child(key.replace(/^[^a-z0-9]+/i, "").slice(0, 2).toUpperCase()));
+  }
+
+  // A bigger kind mark beside the agent's name: the program's own icon, else its
+  // initials in pixel text; no program, no mark.
+  kindIcon(a, size) {
+    const { colors: C } = this.look;
+    const p = a.program;
+    const key = (p?.key ?? "").trim();
+    if (!p || (!p.icon && !key) || key === "program") return null;
+    if (p.icon && MONO_KINDS.has(key) && isDark(this.look)) return svg(p.icon).size(size).flex_none().text_color(C.text);
+    if (p.icon) return image(p.icon).size(size).flex_none();
+    return this.pixel(div(), size - 4, C.sub).flex_none().child(key.replace(/^[^a-z0-9]+/i, "").slice(0, 2).toUpperCase());
+  }
+
   // The sprite box: scene, sprite, and the corner badge that tells the state at a glance.
-  // `name` is the agent's picked name: each name has its own sprite.
-  stage(a, scene, w, h, name) {
+  // `name` is the agent's picked name: each name has its own sprite. The rail has no name
+  // to sit beside, so its stages still show the small kind badge in the corner.
+  stage(a, scene, w, h, name, rail) {
     const { art, colors: C, status: STATUS } = this.look;
+    const kind = rail ? this.kindBadge(a, w) : null;
     const ext = artExt(this.look);
     const st = a.status;
     const spriteW = Math.round(w * 0.66);
@@ -199,7 +249,8 @@ export default class RetroAgents extends View {
       .border_color(st === "idle" ? scene.box : this.statusOf(st).color + C.statusEdgeAlpha)
       .child(image(`${art}/scene-${STATUS[st] ? st : "idle"}.${ext}`).absolute().left(0).top(0).w(w - 4).h(h - 4))
       .child(st === "working" ? sprite.loop("top", { from: top, to: top - 3, period: 520 }) : sprite)
-      .child(badge.child(mark()));
+      .child(badge.child(mark()))
+      .when(kind, (el) => el.child(kind));
   }
 
   // A small icon button on a card; a click does `act` and not the card's own click.
@@ -328,11 +379,20 @@ export default class RetroAgents extends View {
   compactCard(a, scene, name) {
     const { colors: C, fonts } = this.look;
     const hot = this.hovered === a.address;
+    const icon = this.kindIcon(a, 12);
     return this.cardFrame(a, scene)
       .p(3)
       .gap(8)
       .child(this.stage(a, scene, 36, 30, this.picked[a.address]))
-      .child(div().flex_1().min_w(0).font_family(fonts.mono).text_size(fonts.monoSize ?? 20).line_height(fonts.monoLine ?? "18px").text_color(C.text).truncate().child(name))
+      .child(
+        h_flex()
+          .flex_1()
+          .min_w(0)
+          .gap(5)
+          .items_center()
+          .when(icon, (el) => el.child(icon))
+          .child(div().min_w(0).font_family(fonts.mono).text_size(fonts.monoSize ?? 20).line_height(fonts.monoLine ?? "18px").text_color(C.text).truncate().child(name)),
+      )
       .when(hot, (el) => el.child(this.compactButton(a, true)))
       .when(hot || a.pinned, (el) => el.child(this.pinButton(a)))
       .child(this.statusBox(a).mt(0).mr(2));
@@ -342,6 +402,7 @@ export default class RetroAgents extends View {
     if (a.parked || isSet(COMPACT_KEY, a.address)) return this.compactCard(a, scene, name);
     const { colors: C, fonts } = this.look;
     const hot = this.hovered === a.address;
+    const icon = this.kindIcon(a, 16);
     return this.cardFrame(a, scene)
       .p(6)
       .gap(10)
@@ -355,6 +416,7 @@ export default class RetroAgents extends View {
             h_flex()
               .gap(6)
               .items_center()
+              .when(icon, (el) => el.child(icon))
               .child(div().flex_1().min_w(0).font_family(fonts.mono).text_size(fonts.monoSize ?? 20).line_height(fonts.monoLine ?? "18px").text_color(C.text).truncate().child(name))
               .child(this.statusBox(a)),
           )
@@ -418,7 +480,7 @@ export default class RetroAgents extends View {
       .cursor_pointer()
       .on_click((_e, cx) => (a.parked ? expandPane(a, cx) : run("pane.focus", { pane: a.pane })))
       .on_mouse_down("right", (_e, cx) => this.openMenu(a, cx))
-      .child(this.stage(a, scene, 36, 30, this.picked[a.address]));
+      .child(this.stage(a, scene, 36, 30, this.picked[a.address], true));
   }
 
   // The rail: one small stage per agent.
