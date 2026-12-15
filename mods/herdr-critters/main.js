@@ -43,11 +43,17 @@ const isDark = (look) => {
 
 const clean = (s) => (s ?? "").replace(/^[^\p{L}\p{N}]+/u, "").trim();
 
+// Some agents label their terminal "OC | what it's doing". The kind icon already
+// says which agent it is, so that short-code prefix goes; Claude keeps its own.
+const kindPrefix = /^[A-Za-z0-9]{1,6}\s\|\s/;
+
 // The session's name: the terminal's core name, else the title the agent gives
 // its terminal when that says more than the program's name or a folder.
 function sessionName(a, terminal) {
-  if (terminal?.name) return terminal.name;
-  const live = clean(a.title);
+  const keep = (a.program?.key ?? "").includes("claude");
+  const strip = (s) => (keep ? s : s.replace(kindPrefix, ""));
+  if (terminal?.name) return strip(terminal.name);
+  const live = clean(strip(a.title));
   const generic = !live || live === a.program?.name || live.toLowerCase() === a.program?.key || /^[~/]|^[A-Za-z]:\\/.test(live) || live.includes("@");
   return generic ? null : live;
 }
