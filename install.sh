@@ -12,6 +12,10 @@ for mod in pane-collapse-menu herdr-critters; do
     { echo "mods/*/collapse.js differ; make them equal first." >&2; exit 1; }
 done
 
+# Every mod.json carries the same release version (see scripts/version.py).
+python3 "$root/scripts/version.py" --check
+echo "herdr-critters $(python3 "$root/scripts/version.py")"
+
 for mod in herdr-critters pane-collapse pane-collapse-menu; do
   dest="$home/mods/$mod"
   mkdir -p "$dest"
