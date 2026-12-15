@@ -241,7 +241,7 @@
               },
               "min": 90,
               "content": {
-                "mod": "sheet-side",
+                "mod": "herdr-critters",
                 "props": {
                   "part": "spaces"
                 }

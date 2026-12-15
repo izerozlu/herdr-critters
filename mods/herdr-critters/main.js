@@ -2,11 +2,12 @@
 // what it's doing. Grouped by machine; each machine has its own scene.
 
 import { View, div, image, svg } from "gpui-kit";
-import { v_flex, h_flex } from "gpui-base";
-import { agents, terminals, spaces, machines, run, setAgentOrder, layout, shared, setShared, theme, openOverlay, closeOverlay, props } from "herdr";
+import { v_flex, h_flex, ScrollHandle } from "gpui-base";
+import { agents, terminals, spaces, machines, run, setAgentOrder, layout, shared, setShared, theme, openOverlay, closeOverlay, props, checking, keys, window } from "herdr";
 import { webcrypto } from "crypto";
 import { THEMES, themeById } from "./themes/index.js";
 import { live as collapsedPanes, collapse, expand } from "./collapse.js";
+import { SpaceList, formatShortcut } from "./spaces.js";
 
 const THEME_KEY = "herdr-critters.theme";
 const activeTheme = () => themeById(shared(THEME_KEY));
@@ -129,11 +130,23 @@ const namesKey = (look) => look.namesKey ?? `names.${look.id}`;
 // The art files' type: "svg" by default, "png" for a theme drawn as raster art.
 const artExt = (look) => look.artExt ?? "svg";
 
+// A machine's scene: this machine gets the local scene, others take the rest in turn.
+function sceneFor(look, m) {
+  const order = [null, ...machines().map((x) => x.name).filter((n) => n !== null)];
+  const id = m === null ? look.localScene : look.remoteScenes[Math.max(0, order.indexOf(m) - 1) % look.remoteScenes.length];
+  return { id, ...look.scenes[id] };
+}
+
 export default class RetroAgents extends View {
-  init() {
+  init(_props, cx) {
     this.hovered = null;
     this.look = null;
     this.picked = {};
+    // The layout's spaces block runs this mod with `props.part: "spaces"`.
+    if (props()?.part === "spaces") {
+      this.spaceList = new SpaceList(cx, !checking());
+      this.scroll = ScrollHandle.new();
+    }
   }
 
   // The status entry for an agent's word; an unknown word reads as idle.
@@ -502,18 +515,110 @@ export default class RetroAgents extends View {
       .children(list.map((a) => this.miniStage(a, sceneOf(a))));
   }
 
+  // The search field the shipped sidebar puts over the spaces on macOS, where
+  // the window buttons take the top row.
+  search(look, width) {
+    const C = look.colors;
+    const mac = window()?.platform === "macos";
+    const hint = formatShortcut(keys().find((k) => k.section === "global" && k.action === "app.palette")?.keys, mac);
+    return this.pixel(h_flex(), 10, C.sub)
+      .id("critters-search")
+      .h(26)
+      .flex_1()
+      .min_w(0)
+      .items_center()
+      .px(8)
+      .gap(8)
+      .bg(C.badgeBg)
+      .border(1)
+      .border_color(C.btnEdge)
+      .cursor_pointer()
+      .hover((el) => el.text_color(C.text).border_color(C.sub))
+      .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
+      .on_click(() => run("app.palette"))
+      .child(svg("mods/workspace-chrome/search.svg").size(12).flex_none())
+      .child(div().flex_1().min_w(0).truncate().child("SEARCH OR RUN"))
+      .when(Boolean(hint) && width >= 210, (el) => el.child(div().flex_none().text_size(11).font_family(look.fonts.mono).child(hint)));
+  }
+
+  revealSpace() {
+    if (this.spaceList.activeAt >= 0) this.scroll.scroll_to_item(this.spaceList.activeAt);
+  }
+
+  cancelSpaceDrag(cx) {
+    if (this.spaceList.pressed === null) return;
+    this.spaceList.pressed = this.spaceList.over = null;
+    cx.notify();
+  }
+
+  // The spaces part: the same header and frames as the agents part.
+  spacesPart(look) {
+    const C = look.colors;
+    const ext = artExt(look);
+    const width = find(layout(), "sidebar")?.size?.px ?? 268;
+    const rail = narrow();
+    const searchRow = window()?.platform === "macos" && !rail && !window()?.fullscreen;
+    const sp = spaces();
+    const crew = new Map();
+    for (const a of agents()) {
+      const c = crew.get(a.space) ?? { busy: 0, total: 0 };
+      c.total += 1;
+      if (a.status === "working") c.busy += 1;
+      crew.set(a.space, c);
+    }
+    const rows = this.spaceList.rows(look, theme(), rail, sp, (m) => sceneFor(look, m), crew);
+    const active = sp.find((s) => s.active)?.id;
+    if (active !== this.revealed || this.spaceList.activeAt !== this.revealedAt || this.wasRail !== rail) {
+      this.revealed = active;
+      this.revealedAt = this.spaceList.activeAt;
+      this.wasRail = rail;
+      this.revealSpace();
+    }
+    const newSpace = this.headerButton("critters-new-space", "New space", () => run("space.new"), "+").px(4);
+    return v_flex()
+      .size_full()
+      .min_h(0)
+      .bg(C.bg)
+      .on_window_mouse_move((e, cx) => {
+        if (e.pressed_button !== "left") this.cancelSpaceDrag(cx);
+      })
+      .when(searchRow, (el) => el.child(h_flex().flex_none().px(10).pt(4).child(this.search(look, width))))
+      .child(
+        h_flex()
+          .flex_none()
+          .h(rail ? 30 : 34)
+          .px(rail ? 0 : 14)
+          .pt(4)
+          .items_center()
+          .when(rail, (el) => el.justify_center().child(newSpace))
+          .when(!rail, (el) => el.justify_between()
+            .child(h_flex().flex_1().min_w(0).overflow_hidden().gap(5).items_center()
+              .child(image(`${look.art}/icon-dither.${ext}`).size(12).flex_none())
+              .child(this.pixel(div(), 11, C.head).flex_none().child("SPACES")))
+            .child(h_flex().flex_none().gap(8).items_center()
+              .child(this.pixel(div(), 11, C.head).child(String(sp.length)))
+              .child(newSpace))),
+      )
+      .child(v_flex().id("critters-spaces").flex_1().min_h(0).px(rail ? 0 : 10).pb(10).gap(4)
+        .when(rail, (el) => el.items_center())
+        .overflow_y_scrollbar().track_scroll(this.scroll)
+        .on_size_change((_size, cx) => {
+          if (this.spaceList.activeAt < 0) return;
+          this.revealSpace();
+          cx.notify();
+        })
+        .on_mouse_up("left", (_e, cx) => this.cancelSpaceDrag(cx))
+        .children(rows));
+  }
+
   render() {
     const look = activeTheme();
     this.useTheme(look);
     if (props()?.menu) return this.menu(props().menu);
+    if (this.spaceList) return this.spacesPart(look);
     const { art, colors: C, status: STATUS } = look;
     const ext = artExt(look);
-    const order = [null, ...machines().map((m) => m.name).filter((n) => n !== null)];
-    const sceneOf = (a) => {
-      const m = machineOf(a);
-      const id = m === null ? look.localScene : look.remoteScenes[Math.max(0, order.indexOf(m) - 1) % look.remoteScenes.length];
-      return { id, ...look.scenes[id] };
-    };
+    const sceneOf = (a) => sceneFor(look, machineOf(a));
 
     // agents() comes in machine, space order, so neighbours make a group either way.
     // Pins go first inside their group.
