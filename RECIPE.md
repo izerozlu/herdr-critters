@@ -82,20 +82,23 @@ Scenes by machine: this machine is `dusk` (purple), other machines take `den`
 ## Built from
 
 - **Layout** `layouts/critters.json`: the shipped `main` layout with the
-  `agents` block set to `{ "mod": "herdr-critters" }`, plus the pane collapse
-  parts (see [Pane collapse](#pane-collapse)).
+  `agents` block set to `{ "mod": "herdr-critters" }`, the `spaces` block set
+  to `{ "mod": "herdr-critters", "props": { "part": "spaces" } }`, plus the
+  pane collapse parts (see [Pane collapse](#pane-collapse)).
 - **Mod** `mods/herdr-critters/`: `main.js` (one `View`, theme-agnostic),
   `mod.json` (`place: none`), `themes/` (registry `index.js` and one folder per
-  theme with `theme.js` and `art/`), `fonts/`, `collapse.js` (see
+  theme with `theme.js` and `art/`), `fonts/`, `spaces.js` (see
+  [Themed spaces](#themed-spaces)), `collapse.js` (see
   [Pane collapse](#pane-collapse)).
 - **herdr functions**: `agents`, `terminals`, `spaces`, `machines`, `layout`,
   `theme`, `shared`, `setShared`, `setAgentOrder`, `run`, `openOverlay`,
-  `closeOverlay`, `props`.
+  `closeOverlay`, `props`, and for the spaces part `panes`, `exec`, `hc`,
+  `watchFolder`, `keys`, `window`, `checking`, `layoutOptions`.
 - **Commands**: `pane.focus`, `terminal.pin`, `terminal.peek`, and through
   `collapse.js`: `terminal.park`, `terminal.keep`, `tab.select`, `pane.swap`.
 - **Shipped mods it uses**: the `pin`, `pin-off`, `plus`, `minus`,
-  `chevron-down` and `chevron-right` icons of
-  `workspace-chrome`.
+  `chevron-down`, `chevron-right`, `branch` and `search` icons of
+  `workspace-chrome`; the space menu popup of `sheet-side`.
 - **Programs, network, files**: one program. To collapse a pane,
   `collapse.js` runs `hc connect` once to read the tab's split tree (read
   only). It does not reach the network or read files outside its own folder.
@@ -139,6 +142,31 @@ A theme is `themes/<id>/theme.js`, a default export of one object:
 ## Extras
 
 Extra tools that ship with the `critters` layout, beside the agents sidebar.
+
+### Themed spaces
+
+The `spaces` block runs `herdr-critters` with `props.part: "spaces"`. `init`
+makes a `SpaceList` (from `spaces.js`) and `render` draws it in the active
+theme instead of the agents cards.
+
+- **Header** (34 px): the dither icon, `SPACES` in the theme's pixel font and
+  `head` color, the space count, a `+` header button (`space.new`). On macOS,
+  a `SEARCH OR RUN` field above it (`app.palette`), as in the shipped sidebar.
+- **Row** (32 px, worktrees 26 px and indented 18 px): `scene.card` background,
+  a 2 px `scene.edge` border (`focus` when active, the blocked color when it
+  needs you), hover fills `scene.edge`. The scene is the space's machine's,
+  as for the agents cards. Then the space's color square (or letter box, or
+  emoji), its name in the mono font, the git tail in `sub` 11 px, and
+  `busy/total` agents (`working` color when one is busy) or a status word box.
+- **Machine headers**, once a remote machine is known: chevron, the machine's
+  scene icon, its name in pixel 11 px `machine`, a 2 px `scene.edge` line, a
+  `+` and a connection square.
+- **Rail** (sidebar under 160 px): a 32 x 28 box per space with its mark and a
+  5 px corner square when it is busy or needs you.
+- **Behavior**: as the shipped `sheet-side` spaces: click selects, drag moves
+  (`space.move`), right-click opens `sheet-side`'s space menu popup, worktree
+  spaces are kept under their checkout, git is read with `exec("git", ...)`
+  and a folder watch.
 
 ### Pane collapse
 
