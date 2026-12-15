@@ -54,6 +54,27 @@ does not load a mod's images through one.
 `RECIPE.md` is the brief another agent builds the mod from. Update it and
 `preview.png` when the mod changes.
 
+## Versions
+
+Every `mods/*/mod.json` has the same two fields:
+
+- `version`: this repo's release, `x.y.z` ([semver](https://semver.org)).
+  The git tag is `v<version>`.
+- `herdr`: the Herdr app version the release was tested with
+  (`herdr-app --version`).
+
+To release, bump the version in a PR:
+
+```sh
+scripts/version.py 0.2.0                  # new version, same Herdr
+scripts/version.py 0.2.0 --herdr 0.1.22   # new version, tested on a new Herdr
+```
+
+When the PR merges, the `release` workflow tags the merge commit `v0.2.0`
+and publishes a GitHub release with the merged PRs as notes. A version that
+already has a tag is skipped, so a PR without a bump releases nothing.
+`install.sh` and the workflow both stop if the mods' versions differ.
+
 ## Themes
 
 Seven themes ship. Each has its own names and critters (30, or 12 in noir,
