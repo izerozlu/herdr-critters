@@ -1,0 +1,44 @@
+# Keeps git tags in step with the version in mods/*/mod.json.
+# Pull requests: the mods must agree on one version.
+# main: when that version has no tag yet, tag the commit v<version> and publish a release.
+name: release
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the mods agree on one version
+        run: python3 scripts/version.py --check
+
+  release:
+    needs: version
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Tag and release a new version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="$(python3 scripts/version.py)"
+          herdr="$(python3 -c 'import json; print(json.load(open("mods/herdr-critters/mod.json"))["herdr"])')"
+          tag="v$version"
+          if git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
+            echo "$tag already exists; nothing to release."
+            exit 0
+          fi
+          gh release create "$tag" --target "$GITHUB_SHA" --title "$tag" --generate-notes \
+            --notes "Tested with Herdr $herdr."
