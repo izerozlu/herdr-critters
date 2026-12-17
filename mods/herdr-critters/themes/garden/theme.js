@@ -6,7 +6,7 @@ export default {
   label: "GARDEN",
   art: "mods/herdr-critters/themes/garden/art",
   artExt: "png",
-  fonts: { pixel: "Silkscreen", mono: "VT323" },
+  fonts: { pixel: "Silkscreen", mono: "VT323", descSize: 17, descLine: "19px" },
   colors: {
     bg: "#f6f1e0",
     head: "#7d8a6a",

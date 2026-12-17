@@ -5,7 +5,7 @@ export default {
   id: "cyber",
   label: "CYBER",
   art: "mods/herdr-critters/themes/cyber/art",
-  fonts: { pixel: "Orbitron", mono: "Share Tech Mono", monoSize: 15, monoLine: "18px" },
+  fonts: { pixel: "Orbitron", mono: "Share Tech Mono", monoSize: 15, monoLine: "18px", descSize: 12, descLine: "15px" },
   colors: {
     bg: "#07060d",
     head: "#6a5f8a",

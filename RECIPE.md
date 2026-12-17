@@ -125,7 +125,8 @@ A theme is `themes/<id>/theme.js`, a default export of one object:
 
 - `id`, `label` (shown on the header button), `art` (art folder path),
   `fonts` (`pixel`, `mono`, optional `monoSize` and `monoLine` for the name
-  text, default 20 and `18px`), optional `namesKey` (storage key for names) and
+  text, default 20 and `18px`; optional `descSize` and `descLine` for the card
+  description, default 17 and `19px`), optional `namesKey` (storage key for names) and
   optional `artExt` (the art files' type, `"svg"` by default, `"png"` for
   raster art).
 - `colors`: `bg`, `head`, `machine`, `focus`, `text`, `sub` and the rest the
