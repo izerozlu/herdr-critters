@@ -7,7 +7,7 @@ export default {
   // Optional: where picked names are stored. Retro keeps its original key.
   namesKey: "names",
   art: "mods/herdr-critters/themes/retro/art",
-  fonts: { pixel: "Silkscreen", mono: "VT323" },
+  fonts: { pixel: "Silkscreen", mono: "VT323", descSize: 17, descLine: "19px" },
   colors: {
     bg: "#12131b",
     head: "#6b6f82",

@@ -7,7 +7,7 @@ export default {
   art: "mods/herdr-critters/themes/noir/art",
   // Drawn as raster PNG art (art/themes/noir, skia-python).
   artExt: "png",
-  fonts: { pixel: "Silkscreen", mono: "VT323" },
+  fonts: { pixel: "Silkscreen", mono: "VT323", descSize: 17, descLine: "19px" },
   colors: {
     bg: "#101012",
     head: "#6a6a70",

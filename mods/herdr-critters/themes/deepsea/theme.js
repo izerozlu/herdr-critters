@@ -7,7 +7,7 @@ export default {
   art: "mods/herdr-critters/themes/deepsea/art",
   // The art is raster (soft gel, drawn with skia-python), so its files are PNG.
   artExt: "png",
-  fonts: { pixel: "Silkscreen", mono: "VT323" },
+  fonts: { pixel: "Silkscreen", mono: "VT323", descSize: 17, descLine: "19px" },
   colors: {
     bg: "#070b18",
     head: "#5a6a92",

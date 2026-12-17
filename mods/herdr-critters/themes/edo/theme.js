@@ -6,7 +6,7 @@ export default {
   label: "EDO",
   art: "mods/herdr-critters/themes/edo/art",
   // A print serif for labels and a brush script for names, both cut to the Latin letters.
-  fonts: { pixel: "Shippori Mincho", mono: "Yuji Syuku" },
+  fonts: { pixel: "Shippori Mincho", mono: "Yuji Syuku", descSize: 16, descLine: "20px" },
   colors: {
     bg: "#efe6d0",
     head: "#8a7a5e",

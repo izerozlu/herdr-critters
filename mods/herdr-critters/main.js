@@ -439,7 +439,11 @@ export default class RetroAgents extends View {
               .child(div().flex_1().min_w(0).font_family(fonts.mono).text_size(fonts.monoSize ?? 20).line_height(fonts.monoLine ?? "18px").text_color(C.text).truncate().child(name))
               .child(this.statusBox(a)),
           )
-          .child(div().text_size(11.5).text_color(C.sub).truncate().child(detail(a, tabs, session))),
+          .child(div()
+            .font_family(fonts.mono)
+            .text_size(fonts.descSize ?? 17)
+            .line_height(fonts.descLine ?? "19px")
+            .text_color(C.sub).truncate().child(detail(a, tabs, session))),
       )
       .child(h_flex().absolute().bottom(4).right(4)
         .when(hot, (el) => el.child(this.compactButton(a, false)))
